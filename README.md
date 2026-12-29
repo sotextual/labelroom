@@ -75,9 +75,22 @@ labels in the UI would be meaningless.
 
 Cut: CSV upload, Fleiss' κ, bootstrap confidence intervals, export, label history, multiple rubrics per room.
 
-## What the agent did / what I verified
+## What the agent did / what was verified
 
-_(Draft. See the agent log in `AGENT_LOG.md`. Fill in your own checks before submitting.)_
+LabelRoom is an AI-assisted implementation, not a claim of hand-written code or independent production validation. The [development log](AGENT_LOG.md) records the project decisions, including the initial idea the project owner rejected, the LabelRoom spec they wrote, and the agent's implementation of the agreement math, schemas, actions, and interface.
+
+**Verification recorded on Dec 28, 2026 (AI-assisted documentation audit):**
+
+| Check | Evidence | Status |
+|---|---|---|
+| Cohen's κ, including identical-label degeneracy and partial overlap | 14 fresh direct Node assertions against the committed `src/lib/agreement.ts`; the worked 20/5/10/15 table gives observed .70, expected .50 and κ .40 | Passed |
+| Label parsing and room statistics | Read `src/lib/room.test.ts` and `src/lib/agreement.test.ts` (21 existing Vitest cases total); checked expected behavior against the implementation | Source-reviewed; full Vitest suite not rerun here |
+| Authorization and record visibility | Reviewed the membership/owner checks and immutable-label logic in `src/actions/index.ts`, authenticated action entry point in `src/server/action-routes.ts`, and `shared` visibility rules in `src/schemas/labelroom-schemas.ts` | Source-reviewed; no live authentication or transport test |
+| Room creation → two blind raters → adjudication → AI judge | A demo flow and live URL are documented; no signed-in multi-user session, raw WebSocket inspection, or paid AI-judge execution was performed during this audit | Not independently verified |
+
+**Important limitation:** the individual label/comment access rules do not guarantee fully blind late rating. The room's shared item records include gold labels, and room-readable aggregate statistics can reveal disagreement or performance information before a rater submits. A rigorous evaluation workflow should withhold those signals from unsubmitted raters (or clearly end blind rating before adjudication). Test that behavior and the record-level isolation with two independent authenticated users before using LabelRoom for sensitive or high-stakes evaluations.
+
+Full application validation still requires project dependencies and DeepSpace access. The source checks above do not establish that the live deployment matches this revision. Run `npm run validate` and the authenticated multi-user demo before claiming end-to-end verification. The development log's outstanding owner-review items remain open.
 
 ## Unfinished / next steps
 
