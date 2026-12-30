@@ -49,3 +49,7 @@ reuses the current CLI login and requires no separate connection. If it reports
 headless shell without an action, run `npx deepspace auth login --help` and use
 the operator-supplied credential path it names; never invent credentials or put
 a password on the command line.
+
+## Engineering and research standards
+
+Follow the [contribution policy](CONTRIBUTING.md) for every change. Apply its dataset versioning, tuning/evaluation separation, baseline, results preservation, testing, commit scope, and limitations rules whenever relevant. Preserve existing project-specific instructions.
