@@ -295,6 +295,7 @@ export const actions: Record<string, ActionHandler<Env>> = {
     let stored = 0
     let rejected = 0
     let failedCalls = 0
+    let failedWrites = 0
     for (let i = 0; i < items.length; i += LIMITS.judgeBatch) {
       const batch = items.slice(i, i + LIMITS.judgeBatch)
       const prompt = buildJudgePrompt(room.data, batch.map((it) => ({ id: it.recordId, ...it.data })))
@@ -315,7 +316,7 @@ export const actions: Record<string, ActionHandler<Env>> = {
       rejected += parsed.rejected
       for (const rating of parsed.ratings) {
         const item = batch.find((b) => b.recordId === rating.id)!
-        await tools.create(
+        const saved = await tools.create(
           'labels',
           {
             roomId: room.recordId,
@@ -328,6 +329,10 @@ export const actions: Record<string, ActionHandler<Env>> = {
           },
           labelId(item.recordId, JUDGE_RATER_ID),
         )
+        if (!saved.success) {
+          failedWrites++
+          continue
+        }
         await syncItemVisibility(tools, item)
         stored++
       }
@@ -335,9 +340,10 @@ export const actions: Record<string, ActionHandler<Env>> = {
     const judgeStatus =
       failedCalls === Math.ceil(items.length / LIMITS.judgeBatch)
         ? 'failed'
-        : `rated ${stored}/${items.length}${rejected ? ` · ${rejected} rejected` : ''}`
+        : `rated ${stored}/${items.length}${rejected ? ` · ${rejected} rejected` : ''}${failedWrites ? ` · ${failedWrites} not saved` : ''}`
     await tools.update('rooms', room.recordId, { judgeStatus })
     await refreshStats(tools, room.recordId)
+    if (failedWrites) return fail(`Saved ${stored} of ${items.length} judge ratings. ${failedWrites} could not be saved.`)
     return ok({ stored, rejected, failedCalls })
   },
 }
